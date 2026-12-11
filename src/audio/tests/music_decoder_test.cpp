@@ -397,7 +397,9 @@ void damaged_files() {
     CHECK(!decoder.open(directory / "slow.wav", error));
 }
 
-// Every music file of the installed game decodes to its end.
+// Every music file of the installed game decodes to its end. Other files
+// in the folder, such as a mod's notes beside its tracks, are not music
+// and the game never plays them (music_disc.cpp).
 void installed_music(const std::filesystem::path& game_dir) {
     std::filesystem::path music;
     std::error_code error;
@@ -415,6 +417,13 @@ void installed_music(const std::filesystem::path& game_dir) {
     int files = 0;
     for (const auto& entry : std::filesystem::directory_iterator(music)) {
         if (!entry.is_regular_file())
+            continue;
+        std::string extension = entry.path().extension().string();
+        std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+        if (extension != ".mp3" && extension != ".ogg" && extension != ".wav" &&
+            extension != ".flac")
             continue;
         MusicDecoder decoder;
         const auto samples = decode_all(entry.path(), decoder);
