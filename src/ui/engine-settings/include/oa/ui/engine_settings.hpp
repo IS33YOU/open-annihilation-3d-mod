@@ -185,6 +185,9 @@ inline constexpr std::string_view menu_scaling = "open-annihilation.menu-scaling
 inline constexpr std::string_view native_density = "open-annihilation.native-density";
 /// "off", "reduced" or "full" (EngineSettings::explosion_flash).
 inline constexpr std::string_view explosion_flash = "open-annihilation.explosion-flash";
+/// "classic", "sharp" or "smooth" (EngineSettings::texture_filtering).
+/// Absent, or any other word, reads as classic.
+inline constexpr std::string_view texture_filtering = "open-annihilation.texture-filtering";
 /// "classic" or "smooth" (EngineSettings::fog_of_war).
 inline constexpr std::string_view fog_of_war = "open-annihilation.fog-of-war";
 /// 1 or 0 (EngineSettings::lighter_far_units). Absent stays off.
@@ -1143,6 +1146,29 @@ inline constexpr std::array<FogOfWar, 2> fog_of_war_choices{
     FogOfWar::smooth,
 };
 
+/// Texture filtering: how Full 3D, the turned view on the graphics card,
+/// filters the ground's art and the textures of the units it draws from the
+/// models it keeps. It changes only what the frames show.
+enum class TextureFiltering : uint8_t {
+    /// as the classic picture takes it: each pixel's nearest texel up close,
+    /// and the two levels nearest its footprint farther out
+    classic,
+    /// up to 16 samples along a slanted footprint, so that ground seen at a
+    /// low angle keeps its detail
+    sharp,
+    /// sharp, and the ground's and units' art drawn larger than its texels
+    /// smoothed: texel edges blended over a pixel and stepped diagonals cut
+    /// straight
+    smooth,
+};
+
+/// The ways of Texture filtering, in the order the dialog offers them.
+inline constexpr std::array<TextureFiltering, 3> texture_filtering_choices{
+    TextureFiltering::classic,
+    TextureFiltering::sharp,
+    TextureFiltering::smooth,
+};
+
 /// Zoomed out units: how the battlefield's units are drawn farther out than
 /// After zoom.
 enum class ZoomedOutUnits : uint8_t {
@@ -1740,6 +1766,8 @@ struct EngineSettings {
     uint16_t unit_limit{default_unit_limit};       ///< units per player, from the next game
     uint32_t max_frame_rate{highest_frame_rate};   ///< frames a second
     AntiAliasing anti_aliasing{AntiAliasing::off}; ///< enhanced anti-aliasing of units
+    /// How Full 3D filters the ground's art.
+    TextureFiltering texture_filtering{TextureFiltering::classic};
     bool frame_stats{}; ///< the frame and tick times over the battlefield (+stats)
     /// How many seconds of frames the frame statistics' graph shows.
     /// Developer lists it under Show performance statistics; it applies at

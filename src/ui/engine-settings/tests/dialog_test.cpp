@@ -831,7 +831,7 @@ void each_section_shows_its_rows() {
     CHECK(bundle_rows[1].setting == Setting::welcome_setup);
     CHECK(bundle_rows[2].setting == Setting::file_types_note);
     CHECK(settings::page_settings(Page::language)[0] == Setting::language);
-    CHECK(settings::page_settings(Page::graphics).size() == 30);
+    CHECK(settings::page_settings(Page::graphics).size() == 31);
     CHECK(settings::page_settings(Page::graphics)[0] == Setting::graphics_mode_heading);
     CHECK(settings::page_settings(Page::graphics)[1] == Setting::renderer);
     CHECK(settings::page_settings(Page::graphics)[2] == Setting::graphics_card);
@@ -850,18 +850,19 @@ void each_section_shows_its_rows() {
     CHECK(settings::page_settings(Page::graphics)[15] == Setting::zoomed_out_after);
     CHECK(settings::page_settings(Page::graphics)[16] == Setting::lighter_far_units);
     CHECK(settings::page_settings(Page::graphics)[17] == Setting::new_unit_shadows);
-    CHECK(settings::page_settings(Page::graphics)[18] == Setting::effects_heading);
-    CHECK(settings::page_settings(Page::graphics)[19] == Setting::explosion_flash);
-    CHECK(settings::page_settings(Page::graphics)[20] == Setting::fog_of_war);
-    CHECK(settings::page_settings(Page::graphics)[21] == Setting::weapon_lighting);
-    CHECK(settings::page_settings(Page::graphics)[22] == Setting::nanolathe_lighting);
-    CHECK(settings::page_settings(Page::graphics)[23] == Setting::wreck_glow);
-    CHECK(settings::page_settings(Page::graphics)[24] == Setting::heat_distortion);
-    CHECK(settings::page_settings(Page::graphics)[25] == Setting::water_heading);
-    CHECK(settings::page_settings(Page::graphics)[26] == Setting::water_ripples);
-    CHECK(settings::page_settings(Page::graphics)[27] == Setting::coastal_waves);
-    CHECK(settings::page_settings(Page::graphics)[28] == Setting::underwater_shimmer);
-    CHECK(settings::page_settings(Page::graphics)[29] == Setting::naval_reflections);
+    CHECK(settings::page_settings(Page::graphics)[18] == Setting::texture_filtering);
+    CHECK(settings::page_settings(Page::graphics)[19] == Setting::effects_heading);
+    CHECK(settings::page_settings(Page::graphics)[20] == Setting::explosion_flash);
+    CHECK(settings::page_settings(Page::graphics)[21] == Setting::fog_of_war);
+    CHECK(settings::page_settings(Page::graphics)[22] == Setting::weapon_lighting);
+    CHECK(settings::page_settings(Page::graphics)[23] == Setting::nanolathe_lighting);
+    CHECK(settings::page_settings(Page::graphics)[24] == Setting::wreck_glow);
+    CHECK(settings::page_settings(Page::graphics)[25] == Setting::heat_distortion);
+    CHECK(settings::page_settings(Page::graphics)[26] == Setting::water_heading);
+    CHECK(settings::page_settings(Page::graphics)[27] == Setting::water_ripples);
+    CHECK(settings::page_settings(Page::graphics)[28] == Setting::coastal_waves);
+    CHECK(settings::page_settings(Page::graphics)[29] == Setting::underwater_shimmer);
+    CHECK(settings::page_settings(Page::graphics)[30] == Setting::naval_reflections);
     CHECK(settings::page_settings(Page::user_interface).size() == 10);
     CHECK(settings::page_settings(Page::user_interface)[0] == Setting::menu_scaling);
     CHECK(settings::page_settings(Page::user_interface)[1] == Setting::window_frame);
@@ -879,11 +880,11 @@ void each_section_shows_its_rows() {
     CHECK(settings::page_settings(Page::developer)[2] == Setting::frame_graph);
     CHECK(settings::page_settings(Page::developer)[3] == Setting::kit_gallery);
     CHECK(settings::page_settings(Page::developer)[4] == Setting::update_channel);
-    // Graphics' thirty rows, six of them headings, are taller than the
-    // view, by 1389 rows.
+    // Graphics' thirty-one rows, six of them headings, are taller than the
+    // view, by 1448 rows.
     const auto graphics = geometry::place_rows(Page::graphics, {});
-    CHECK(graphics.rows.size() == 30);
-    CHECK(geometry::scroll_limit(geometry::content_height(graphics, 0)) == 1389);
+    CHECK(graphics.rows.size() == 31);
+    CHECK(geometry::scroll_limit(geometry::content_height(graphics, 0)) == 1448);
 
     auto parts = settings::dialog_layout(opened(Page::controls));
     for (const std::string_view text :
@@ -2942,7 +2943,7 @@ void sections_that_fit_do_not_scroll() {
     // the view's drop-down are 957.
     // Engine Limits' three sliders, Enhanced Mode, the mod's heading and
     // its two rows are 440. Enhanced Mode's hint wraps to one more line than
-    // the previous sentence, 12 points. Graphics' thirty rows are 1609, Language's
+    // the previous sentence, 12 points. Graphics' thirty-one rows are 1668, Language's
     // drop-down, five switches and slider 424, and User Interface's five
     // strips and switches with the Interface and Window size rows, Reset
     // window positions, Look, Show Play Any Game, whose hint wraps to two
@@ -2952,8 +2953,8 @@ void sections_that_fit_do_not_scroll() {
     const std::array<Page, 5> pages{
         Page::controls, Page::common_tweaks, Page::graphics, Page::language, Page::user_interface
     };
-    const std::array<int32_t, 5> content{957, 440, 1609, 424, 647};
-    const std::array<int32_t, 5> limits{737, 220, 1389, 204, 427};
+    const std::array<int32_t, 5> content{957, 440, 1668, 424, 647};
+    const std::array<int32_t, 5> limits{737, 220, 1448, 204, 427};
     for (std::size_t index = 0; index < content.size(); ++index) {
         const Page page = pages[index];
         if (limits[index] != 0) {
@@ -3801,9 +3802,9 @@ int32_t graphics_scroll(const settings::Dialog& dialog) {
 /// the focus scrolls to it.
 constexpr int32_t smooth_motion_in_view = 361;
 /// Graphics' offset at which Explosion flash shows whole with its hint.
-constexpr int32_t explosion_flash_in_view = 1011;
+constexpr int32_t explosion_flash_in_view = 1070;
 /// Graphics' offset at which Fog of War shows whole with its hint.
-constexpr int32_t fog_of_war_in_view = 1070;
+constexpr int32_t fog_of_war_in_view = 1129;
 /// Graphics' offset at which Zoomed out units and After zoom show whole
 /// with their hints.
 constexpr int32_t zoomed_out_units_in_view = 673;
@@ -3813,23 +3814,24 @@ void the_graphics_page_scrolls_its_rows() {
     rendered.zoomed_out_units = settings::ZoomedOutUnits::rendered;
     settings::Dialog dialog = graphics_page(rendered);
     const auto open = geometry::open_rows(dialog);
-    CHECK(open.rows.rows.size() == 30);
-    const std::array<int32_t, 30> tops{54,   89,   166,  233,  292,  327,  404,  463,  528,  575,
-                                       634,  669,  716,  781,  816,  875,  954,  1001, 1060, 1095,
-                                       1154, 1213, 1266, 1319, 1372, 1425, 1460, 1513, 1566, 1619};
-    const std::array<int32_t, 30> heights{35, 77, 67, 59, 35, 77, 59, 65, 47, 59,
-                                          35, 47, 65, 35, 59, 79, 47, 59, 35, 59,
-                                          59, 53, 53, 53, 53, 35, 53, 53, 53, 53};
+    CHECK(open.rows.rows.size() == 31);
+    const std::array<int32_t, 31> tops{54,   89,   166,  233,  292,  327,  404,  463,
+                                       528,  575,  634,  669,  716,  781,  816,  875,
+                                       954,  1001, 1060, 1119, 1154, 1213, 1272, 1325,
+                                       1378, 1431, 1484, 1519, 1572, 1625, 1678};
+    const std::array<int32_t, 31> heights{35, 77, 67, 59, 35, 77, 59, 65, 47, 59, 35,
+                                          47, 65, 35, 59, 79, 47, 59, 59, 35, 59, 59,
+                                          53, 53, 53, 53, 35, 53, 53, 53, 53};
     for (std::size_t index = 0; index < open.rows.rows.size() && index < tops.size(); ++index) {
         const auto& row = open.rows.rows[index];
         CHECK(row.top == tops[index]);
         CHECK(row.height == heights[index]);
         CHECK(row.control == settings::first_row_control + static_cast<int32_t>(index));
     }
-    CHECK(open.rows.bottom == 1672);
-    CHECK(open.limit == 1407);
+    CHECK(open.rows.bottom == 1731);
+    CHECK(open.limit == 1466);
     // The six headings: a label across the column, no control, no hint.
-    for (const std::size_t index : {0, 4, 10, 13, 18, 25}) {
+    for (const std::size_t index : {0, 4, 10, 13, 19, 26}) {
         const auto& heading = open.rows.rows[index];
         CHECK(geometry::kind_of(heading.setting) == geometry::RowKind::heading);
         CHECK(same_rect(heading.label, {158, tops[index] + 9, 309, 16}));
@@ -3899,18 +3901,18 @@ void the_graphics_page_scrolls_its_rows() {
     CHECK(after.hint_lines == 2);
     CHECK(after.hints[0].y == 902 && after.hints[1].y == 914);
     // Effects: Explosion flash, 50 columns a level, and Fog of War, 56.
-    const auto& flash = open.rows.rows[19];
+    const auto& flash = open.rows.rows[20];
     CHECK(flash.setting == Setting::explosion_flash);
-    CHECK(same_rect(flash.label, {158, 1104, 149, 16}));
-    CHECK(same_rect(flash.control_area, {315, 1104, 152, 16}));
+    CHECK(same_rect(flash.label, {158, 1163, 149, 16}));
+    CHECK(same_rect(flash.control_area, {315, 1163, 152, 16}));
     CHECK(flash.hint_lines == 2);
-    CHECK(flash.hints[0].y == 1122 && flash.hints[1].y == 1134);
-    const auto& fog = open.rows.rows[20];
+    CHECK(flash.hints[0].y == 1181 && flash.hints[1].y == 1193);
+    const auto& fog = open.rows.rows[21];
     CHECK(fog.setting == Setting::fog_of_war);
-    CHECK(same_rect(fog.label, {158, 1163, 187, 16}));
-    CHECK(same_rect(fog.control_area, {353, 1163, 114, 16}));
+    CHECK(same_rect(fog.label, {158, 1222, 187, 16}));
+    CHECK(same_rect(fog.control_area, {353, 1222, 114, 16}));
     CHECK(fog.hint_lines == 2);
-    CHECK(fog.hints[0].y == 1181 && fog.hints[1].y == 1193);
+    CHECK(fog.hints[0].y == 1240 && fog.hints[1].y == 1252);
 
     // At the top Graphics mode's rows show, and the Display heading passes
     // the view's foot; at the end the closing line is at 265.
@@ -3923,13 +3925,13 @@ void the_graphics_page_scrolls_its_rows() {
     CHECK(find_part(top, {}, settings::first_row_control + 5) == nullptr);
     dialog.scroll[static_cast<std::size_t>(Page::graphics)] = 2000;
     const auto end = geometry::open_rows(dialog);
-    CHECK(end.scroll == 1407);
+    CHECK(end.scroll == 1466);
     CHECK(end.rows.bottom == 265);
-    CHECK(end.rows.rows[1].control_area.y == -1291);
-    CHECK(end.rows.rows[14].label.y == -582);
-    CHECK(end.rows.rows[15].control_area.y == -477);
-    CHECK(end.rows.rows[19].label.y == -303);
-    CHECK(end.rows.rows[20].label.y == -244);
+    CHECK(end.rows.rows[1].control_area.y == -1350);
+    CHECK(end.rows.rows[14].label.y == -641);
+    CHECK(end.rows.rows[15].control_area.y == -536);
+    CHECK(end.rows.rows[20].label.y == -303);
+    CHECK(end.rows.rows[21].label.y == -244);
     // At the end the Water section shows, down to Naval reflections, locked
     // with Software. Menu scaling, Window frame, HUD scaling and Interface
     // size are on User Interface.
@@ -3945,10 +3947,10 @@ void the_graphics_page_scrolls_its_rows() {
     // Tab from no focus passes the headings and the locked rows: Renderer,
     // Graphics card and Enhanced anti-aliasing at the top, then Display's
     // five rows, Zoomed out units (After zoom is locked while units are
-    // Rendered), the other two Units rows and the Effects rows, each scrolled
+    // Rendered), the other three Units rows and the Effects rows, each scrolled
     // into view. Back up, the rows that still show whole keep the offset.
     settings::Dialog keys = graphics_page(rendered);
-    const std::array<std::pair<int32_t, int32_t>, 13> forward{{
+    const std::array<std::pair<int32_t, int32_t>, 14> forward{{
         {settings::first_row_control + 1, 0},
         {settings::first_row_control + 2, 0},
         {settings::first_row_control + 3, 19},
@@ -3960,17 +3962,19 @@ void the_graphics_page_scrolls_its_rows() {
         {settings::first_row_control + 14, 602},
         {settings::first_row_control + 16, 728},
         {settings::first_row_control + 17, 787},
-        {settings::first_row_control + 19, 881},
+        {settings::first_row_control + 18, 846},
         {settings::first_row_control + 20, 940},
+        {settings::first_row_control + 21, 999},
     }};
     for (const auto& [control, expected] : forward) {
         CHECK(settings::dialog_key(keys, DialogKey::tab) == DialogAction::redraw);
         CHECK(keys.focused == control);
         CHECK(graphics_scroll(keys) == expected);
     }
-    const std::array<std::pair<int32_t, int32_t>, 12> back{{
-        {settings::first_row_control + 19, 940},
-        {settings::first_row_control + 17, 940},
+    const std::array<std::pair<int32_t, int32_t>, 13> back{{
+        {settings::first_row_control + 20, 999},
+        {settings::first_row_control + 18, 999},
+        {settings::first_row_control + 17, 947},
         {settings::first_row_control + 16, 900},
         {settings::first_row_control + 14, 762},
         {settings::first_row_control + 9, 521},
@@ -4378,7 +4382,7 @@ void the_new_rows_lock_in_their_own_forms() {
     CHECK(same_rect(rows[8].lock_area, {259, 537, 148, 16}));
     CHECK(same_rect(rows[8].label, {158, 537, 93, 16}));
     // The lock takes no line of its own, so Graphics' scroll range stays.
-    CHECK(geometry::open_rows(dialog).limit == 1407);
+    CHECK(geometry::open_rows(dialog).limit == 1466);
 
     // At the top: Renderer's lock text, the status and the strip's captions,
     // with no control; scrolled to Vertical sync, its lock text.
@@ -4409,7 +4413,7 @@ void the_new_rows_lock_in_their_own_forms() {
     CHECK(click(vsync_view, {441, 227}) == DialogAction::none);
     CHECK(dialog.chosen == current);
     CHECK(vsync_view.chosen == current);
-    for (const int32_t row : {2, 3, 5, 6, 7, 9, 14, 16, 17, 19, 20, 21, 22, 23, 24}) {
+    for (const int32_t row : {2, 3, 5, 6, 7, 9, 14, 16, 17, 18, 20, 21, 22, 23, 24, 25}) {
         CHECK(settings::dialog_key(dialog, DialogKey::tab) == DialogAction::redraw);
         CHECK(dialog.focused == settings::first_row_control + row);
     }
@@ -8925,16 +8929,17 @@ void new_unit_shadows_shows_and_changes() {
     geometry::set_switch(state, Setting::new_unit_shadows, false);
     CHECK(!state.new_unit_shadows && !geometry::switch_on(state, Setting::new_unit_shadows));
 
-    // Scrolled to the end of the Units section, under Lighter far units:
+    // Scrolled to it, under Lighter far units:
     // its label and On's hint.
     settings::Dialog dialog = graphics_page();
     dialog.scroll[static_cast<std::size_t>(Page::graphics)] = 818;
     const auto rows = geometry::open_rows(dialog).rows.rows;
-    CHECK(rows.size() == 30);
+    CHECK(rows.size() == 31);
     const auto row = rows[17];
     CHECK(row.setting == Setting::new_unit_shadows);
     CHECK(rows[16].setting == Setting::lighter_far_units);
-    CHECK(rows[18].setting == Setting::effects_heading);
+    CHECK(rows[18].setting == Setting::texture_filtering);
+    CHECK(rows[19].setting == Setting::effects_heading);
     CHECK(row.control == settings::first_row_control + 17);
     CHECK(inside(row.control_area, geometry::view));
     auto parts = settings::dialog_layout(dialog);
@@ -9024,7 +9029,7 @@ void hardware_acceleration_moves_the_effects() {
         &settings::EngineSettings::heat_distortion,
     };
     constexpr int32_t acceleration_row = settings::first_row_control + 1;
-    constexpr int32_t wreck_glow_row = settings::first_row_control + 23;
+    constexpr int32_t wreck_glow_row = settings::first_row_control + 24;
     auto dialog = graphics_page();
     dialog.chosen.set_renderer(settings::Renderer::full_3d);
     settings::follow_acceleration_with_effects(dialog.chosen, settings::HardwareAcceleration::off);
@@ -9040,7 +9045,7 @@ void hardware_acceleration_moves_the_effects() {
         CHECK(dialog.chosen.*field == 0);
     CHECK(dialog.chosen.water_ripples == settings::default_water_ripples);
 
-    dialog.scroll[static_cast<std::size_t>(Page::graphics)] = 1200;
+    dialog.scroll[static_cast<std::size_t>(Page::graphics)] = 1259;
     dialog.focused = wreck_glow_row;
     dialog.focus_shown = true;
     CHECK(settings::dialog_key(dialog, DialogKey::right) == DialogAction::changed);
@@ -9094,8 +9099,8 @@ void visual_effects_show_and_change() {
         // The four lighting effects, then, past the Water heading, the
         // water's four.
         const int32_t effect_row =
-            settings::first_row_control + 21 + static_cast<int32_t>(index) + (index < 4 ? 0 : 1);
-        dialog.scroll[static_cast<std::size_t>(Page::graphics)] = index < 4 ? 1168 : 2000;
+            settings::first_row_control + 22 + static_cast<int32_t>(index) + (index < 4 ? 0 : 1);
+        dialog.scroll[static_cast<std::size_t>(Page::graphics)] = index < 4 ? 1227 : 2000;
         dialog.focused = effect_row;
         dialog.focus_shown = true;
         CHECK(settings::dialog_key(dialog, DialogKey::right) == DialogAction::changed);
@@ -9160,7 +9165,7 @@ void explosion_flash_shows_and_changes() {
         const auto shown = settings::dialog_layout(dialog);
         const settings::LayoutPart* found = nullptr;
         for (const auto& part : shown)
-            if (part.text == caption && part.control == settings::first_row_control + 19)
+            if (part.text == caption && part.control == settings::first_row_control + 20)
                 found = &part;
         CHECK(found != nullptr);
         return found != nullptr ? click(dialog, centre(found->rect)) : DialogAction::none;
@@ -9184,7 +9189,7 @@ void explosion_flash_shows_and_changes() {
     );
     CHECK(find_part(parts, "mod asks for.", settings::no_control) != nullptr);
     // The keys step it a level at a time.
-    dialog.focused = settings::first_row_control + 19;
+    dialog.focused = settings::first_row_control + 20;
     dialog.focus_shown = true;
     CHECK(settings::dialog_key(dialog, DialogKey::right) == DialogAction::changed);
     CHECK(dialog.chosen.explosion_flash == settings::ExplosionFlash::reduced);
@@ -9231,7 +9236,7 @@ void fog_of_war_shows_and_changes() {
         const auto shown = settings::dialog_layout(dialog);
         const settings::LayoutPart* found = nullptr;
         for (const auto& part : shown)
-            if (part.text == caption && part.control == settings::first_row_control + 20)
+            if (part.text == caption && part.control == settings::first_row_control + 21)
                 found = &part;
         CHECK(found != nullptr);
         return found != nullptr ? click(dialog, centre(found->rect)) : DialogAction::none;
@@ -9242,7 +9247,7 @@ void fog_of_war_shows_and_changes() {
     CHECK(begins(parts, "Hard edges that step from cell to cell"));
     CHECK(!begins(parts, "Soft edges"));
     // The keys step it: Right to Smooth, Left back to Classic.
-    dialog.focused = settings::first_row_control + 20;
+    dialog.focused = settings::first_row_control + 21;
     dialog.focus_shown = true;
     CHECK(settings::dialog_key(dialog, DialogKey::right) == DialogAction::changed);
     CHECK(dialog.chosen.fog_of_war == settings::FogOfWar::smooth);
@@ -11456,12 +11461,13 @@ void the_arrows_move_by_geometry() {
                                                   row + 15,
                                                   row + 16,
                                                   row + 17,
-                                                  row + 19,
+                                                  row + 18,
                                                   row + 20,
                                                   row + 21,
                                                   row + 22,
                                                   row + 23,
-                                                  row + 24}
+                                                  row + 24,
+                                                  row + 25}
                                              )
     );
     // User Interface: every row takes a change, Interface size, Window size,

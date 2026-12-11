@@ -242,6 +242,14 @@
 	it=Eliminare {file}? Questo sistema non ha un cestino.;
 	}
 
+[Ground stays sharp where the 3D view looks across it.]
+	{
+	de=Der Boden bleibt scharf, wo die 3D-Ansicht flach über ihn blickt.;
+	fr=Le sol reste net là où la vue 3D le regarde de biais.;
+	es=El suelo sigue nítido donde la vista 3D lo mira de lado.;
+	it=Il terreno resta nitido dove la vista 3D lo guarda di lato.;
+	}
+
 [Move to Trash]
 	{
 	de=In den Papierkorb;
@@ -554,6 +562,14 @@
 	it=Ombre;
 	}
 
+[Sharp, and ground and unit pixels smoothed up close (3D).]
+	{
+	de=Scharf, und Pixel von Boden und Einheiten nah geglättet (3D).;
+	fr=Net, et pixels du sol et des unités lissés de près (3D).;
+	es=Nítido, y píxeles de suelo y unidades suavizados de cerca (3D).;
+	it=Nitido, e pixel di terreno e unità smussati da vicino (3D).;
+	}
+
 [Side]
 	{
 	de=Seite;
@@ -632,6 +648,22 @@
 	fr=Lignes de texte;
 	es=Líneas de texto;
 	it=Righe di testo;
+	}
+
+[Texture filtering]
+	{
+	de=Texturfilterung;
+	fr=Filtrage des textures;
+	es=Filtrado de texturas;
+	it=Filtro delle texture;
+	}
+
+[The ground as the game drew it, blurring at low 3D angles.]
+	{
+	de=Der Boden, wie das Spiel ihn zeichnete, flach in 3D unscharf.;
+	fr=Le sol tel que le jeu l'a dessiné, flou aux angles bas en 3D.;
+	es=El suelo como lo dibujó el juego, borroso en ángulos bajos 3D.;
+	it=Il terreno come lo disegnava il gioco, sfocato ad angoli bassi 3D.;
 	}
 
 [Track type]

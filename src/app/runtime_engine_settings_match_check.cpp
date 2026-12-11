@@ -38,11 +38,11 @@ namespace oa::app {
 
 namespace {
 
-/// Graphics' scroll limit in a game at Compact: its thirty rows in six
+/// Graphics' scroll limit in a game at Compact: its thirty-one rows in six
 /// sections under their headings, now that User Interface holds Menu
 /// scaling, Window frame, HUD scaling and Interface size. The dialog check
 /// pins the same end.
-constexpr int32_t kMatchGraphicsEnd = 1407;
+constexpr int32_t kMatchGraphicsEnd = 1466;
 /// The rows Graphics moves at a time while the check looks for a row's lock.
 constexpr int32_t kLockSearchStep = 60;
 

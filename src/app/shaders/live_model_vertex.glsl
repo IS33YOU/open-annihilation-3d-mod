@@ -224,8 +224,15 @@ void main() {
     );
     out_attenuation = vec2(uintBitsToFloat(frame.words[instance + 4u]), 1.0);
     out_emission = vec3(0.0);
-    out_terrain = vec3(0.0);
-    out_terrain_fog = vec2(1.0, 0.0);
+    // The texture's first and last texels' places, which the scene's
+    // fragment stage keeps Texture filtering's smoothing within; its
+    // material stays nearest, as 0 in the third place says.
+    const vec2 first_texel = vec2(uintBitsToFloat(frame.words[texture]),
+                                  uintBitsToFloat(frame.words[texture + 1u]));
+    const vec2 last_texel = vec2(uintBitsToFloat(frame.words[texture + 2u]),
+                                 uintBitsToFloat(frame.words[texture + 3u]));
+    out_terrain = vec3(min(first_texel, last_texel), 0.0);
+    out_terrain_fog = max(first_texel, last_texel);
     out_world = world;
     out_modulation = vec3(1.0);
     const uint model_cull_back_faces = 1u;

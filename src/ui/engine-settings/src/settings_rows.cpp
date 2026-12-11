@@ -111,17 +111,38 @@ constexpr std::array<Setting, 7> kEngineLimitsRows{
 /// Graphics' rows, in six sections under their headings: the renderer
 /// and what it draws with, the window and its frames, the turned view,
 /// how units are drawn, the light and fog effects, and the water's.
-constexpr std::array<Setting, 30> kGraphicsRows{
-    Setting::graphics_mode_heading, Setting::renderer,           Setting::graphics_card,
-    Setting::anti_aliasing,         Setting::display_heading,    Setting::screen_size,
-    Setting::native_density,        Setting::max_frame_rate,     Setting::vertical_sync,
-    Setting::smooth_motion,         Setting::camera_heading,     Setting::allow_full_3d,
-    Setting::unlocked_camera,       Setting::units_heading,      Setting::zoomed_out_units,
-    Setting::zoomed_out_after,      Setting::lighter_far_units,  Setting::new_unit_shadows,
-    Setting::effects_heading,       Setting::explosion_flash,    Setting::fog_of_war,
-    Setting::weapon_lighting,       Setting::nanolathe_lighting, Setting::wreck_glow,
-    Setting::heat_distortion,       Setting::water_heading,      Setting::water_ripples,
-    Setting::coastal_waves,         Setting::underwater_shimmer, Setting::naval_reflections,
+constexpr std::array<Setting, 31> kGraphicsRows{
+    Setting::graphics_mode_heading,
+    Setting::renderer,
+    Setting::graphics_card,
+    Setting::anti_aliasing,
+    Setting::display_heading,
+    Setting::screen_size,
+    Setting::native_density,
+    Setting::max_frame_rate,
+    Setting::vertical_sync,
+    Setting::smooth_motion,
+    Setting::camera_heading,
+    Setting::allow_full_3d,
+    Setting::unlocked_camera,
+    Setting::units_heading,
+    Setting::zoomed_out_units,
+    Setting::zoomed_out_after,
+    Setting::lighter_far_units,
+    Setting::new_unit_shadows,
+    Setting::texture_filtering,
+    Setting::effects_heading,
+    Setting::explosion_flash,
+    Setting::fog_of_war,
+    Setting::weapon_lighting,
+    Setting::nanolathe_lighting,
+    Setting::wreck_glow,
+    Setting::heat_distortion,
+    Setting::water_heading,
+    Setting::water_ripples,
+    Setting::coastal_waves,
+    Setting::underwater_shimmer,
+    Setting::naval_reflections,
 };
 /// User Interface's rows: how the menus scale, the window's frame, the
 /// HUD's scaling, the size Open Annihilation's own screens are drawn at and
@@ -433,6 +454,12 @@ static_assert(
 static_assert(
     kOrderWheelCaptions.size() == kOrderWheelChoices.size(),
     "every way of opening the order wheel has its caption"
+);
+/// Texture filtering's captions, in texture_filtering_choices' order.
+constexpr std::array<std::string_view, 3> kTextureFilteringCaptions{"Classic", "Sharp", "Smooth"};
+static_assert(
+    kTextureFilteringCaptions.size() == texture_filtering_choices.size(),
+    "every way of Texture filtering has its caption"
 );
 /// Fog of War's captions, in fog_of_war_choices' order.
 constexpr std::array<std::string_view, 2> kFogOfWarCaptions{"Classic", "Smooth"};
@@ -1894,6 +1921,21 @@ std::string explosion_flash_hint(const SettingsModel& model, std::size_t line) {
         return line_of(
             {"Explosions light up the ground as the game drew it, or less where a mod asks."}, line
         );
+    }
+    return {};
+}
+
+/// Returns a line of Texture filtering's hint, by the way chosen.
+std::string texture_filtering_hint(const SettingsModel& model, std::size_t line) {
+    // What each way does to the ground Full 3D draws; the processor and
+    // Legacy 3D always draw it as the game did.
+    switch (model.settings->texture_filtering) {
+    case TextureFiltering::classic:
+        return line_of({"The ground as the game drew it, blurring at low 3D angles."}, line);
+    case TextureFiltering::sharp:
+        return line_of({"Ground stays sharp where the 3D view looks across it."}, line);
+    case TextureFiltering::smooth:
+        return line_of({"Sharp, and ground and unit pixels smoothed up close (3D)."}, line);
     }
     return {};
 }
@@ -3366,6 +3408,12 @@ constexpr std::array<SettingRow, kSettingCount> kDeclared{{
     {.setting = S::new_unit_shadows,
      .spec = changing(engine_switch<&E::new_unit_shadows>("new-unit-shadows", "New unit shadows", {}),
                       &new_unit_shadows_hint, &lines<1>)},
+    {.setting = S::texture_filtering,
+     .spec = changing(kit::levels("texture-filtering", "Texture filtering",
+                                  LevelStrip<TextureFiltering, 3, texture_filtering_choices, &E::texture_filtering, kTextureFilteringCaptions, &table_word<texture_filtering_words, TextureFiltering>>::stepper(),
+                                  texture_filtering_level_width),
+                      &texture_filtering_hint, &lines<1>),
+     .copy = &copy_field<&E::texture_filtering>},
     {.setting = S::mod_limits_heading, .spec = mod_limits_heading_row()},
     {.setting = S::weapon_types, .spec = weapon_types_row()},
     {.setting = S::sides, .spec = sides_row()},
@@ -3703,6 +3751,7 @@ constexpr std::array<std::string_view, kSettingCount> kSettingNames{
     "fog-of-war",
     "lighter-far-units",
     "new-unit-shadows",
+    "texture-filtering",
     "set-by-the-mod",
     "weapon-types",
     "sides",

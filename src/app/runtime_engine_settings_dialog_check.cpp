@@ -151,12 +151,12 @@ constexpr std::array<WindowLayout, 5> kWindowLayouts{{
 }};
 static_assert(kWindowLayouts.size() == kWindowSizes.size(), "one layout for each window size");
 
-/// Graphics' scroll limit at Compact: its thirty rows in six sections under
+/// Graphics' scroll limit at Compact: its thirty-one rows in six sections under
 /// their headings, after Menu scaling, Window frame, HUD scaling and
 /// Interface size left for User Interface.
-constexpr int32_t kGraphicsScrollLimit = 1407;
+constexpr int32_t kGraphicsScrollLimit = 1466;
 /// Graphics' scroll limit at Large, whose taller view holds more of its rows.
-constexpr int32_t kGraphicsLargeScrollLimit = 1015;
+constexpr int32_t kGraphicsLargeScrollLimit = 1062;
 /// Interface size's place on User Interface, from the section's first row.
 constexpr int32_t kInterfaceSizeRow = 3;
 /// The most pages down that bring Interface size's row into view on User
@@ -544,6 +544,8 @@ std::string_view label_of(settings::Setting setting) {
         return "Lighter far units";
     case settings::Setting::new_unit_shadows:
         return "New unit shadows";
+    case settings::Setting::texture_filtering:
+        return "Texture filtering";
     case settings::Setting::window_size:
         return "Window size";
     case settings::Setting::reset_window_positions:
@@ -1425,8 +1427,8 @@ void Runtime::check_engine_settings_dialog() {
         "Native pixel density On changed the open window, or does not say when it applies"
     );
     // Explosion flash: Reduced is the level the next frame draws.
-    focus(settings::first_row_control + 19, "Explosion flash");
-    click(settings::first_row_control + 19, "Reduced", "Explosion flash's Reduced");
+    focus(control_named("settings.explosion-flash"), "Explosion flash");
+    click(control_named("settings.explosion-flash"), "Reduced", "Explosion flash's Reduced");
     chosen.explosion_flash = settings::ExplosionFlash::reduced;
     expect("Explosion flash Reduced");
     require(
@@ -1434,8 +1436,8 @@ void Runtime::check_engine_settings_dialog() {
         "Explosion flash Reduced is not the level the frames draw"
     );
     // Fog of War: Classic is the fog the next frame draws, and its hint says so.
-    focus(settings::first_row_control + 20, "Fog of War");
-    click(settings::first_row_control + 20, "Classic", "Fog of War's Classic");
+    focus(control_named("settings.fog-of-war"), "Fog of War");
+    click(control_named("settings.fog-of-war"), "Classic", "Fog of War's Classic");
     chosen.fog_of_war = settings::FogOfWar::classic;
     expect("Fog of War Classic");
     require(

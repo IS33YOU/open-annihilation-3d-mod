@@ -719,6 +719,20 @@ How units, wrecks and their shadows are drawn.
   original game's shadows whatever it says. It changes only what your
   screen shows, never the game, and takes effect at once, in a multiplayer
   game or a replay too.
+- **Texture filtering**, Classic, Sharp or Smooth, Classic by default. It
+  says how Full 3D filters the ground's art; Legacy 3D, Software and
+  Hardware 2D always draw it Classic. It changes only what the frames show.
+  - **Classic**: as the game's picture takes it. Ground seen at a low angle
+    in the turned view blurs, since one sample of the art covers the whole
+    pixel's footprint.
+  - **Sharp**: ground seen at a low angle takes up to 16 samples along the
+    long side of each pixel's footprint, so it keeps its detail towards the
+    horizon.
+  - **Smooth**: Sharp, and ground and units drawn larger than their
+    pixels, zoomed in or on a large display, are smoothed: each of the
+    art's pixels keeps its colour across its middle and blends into its
+    neighbours only at its edge, and stepped diagonals are cut straight,
+    so the art stays crisp without stair-steps.
 
 ### Effects
 

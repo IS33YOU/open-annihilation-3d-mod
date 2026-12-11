@@ -603,6 +603,7 @@ inline constexpr std::string_view interface_words[] = {
     "Signing keys",
     "Single Player shows Play Any Game, to start any mission of a campaign. Off, typing "
     "DRDEATH there shows it.",
+    "Ground stays sharp where the 3D view looks across it.",
     "Size",
     "Skip Empty Yard Maps",
     "Skip setup",
@@ -834,6 +835,9 @@ inline constexpr std::string_view interface_words[] = {
     "·",
     "‹ DOWNLOADS",
     "Remove…",
+    "Sharp, and ground and unit pixels smoothed up close (3D).",
+    "Texture filtering",
+    "The ground as the game drew it, blurring at low 3D angles.",
 };
 
 } // namespace oa::ui::engine_settings

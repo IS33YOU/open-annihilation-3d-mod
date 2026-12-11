@@ -1931,6 +1931,16 @@ bool Runtime::render_live_match_surface() {
                 parts.gpu.tile_span_x = static_cast<uint32_t>(photo_tile_whole_width_);
                 parts.gpu.tile_span_y = static_cast<uint32_t>(photo_tile_whole_height_);
             }
+            // Texture filtering, which only Full 3D draws; Legacy 3D keeps
+            // the ground as 0.9.3 drew it.
+            if constexpr (!Parts::legacy) {
+                const auto filtering = engine_settings().texture_filtering;
+                using oa::ui::engine_settings::TextureFiltering;
+                parts.gpu.ground_anisotropy = filtering == TextureFiltering::classic
+                                                  ? 1U
+                                                  : renderer_live_gpu::largest_ground_anisotropy;
+                parts.gpu.smoothed_texels = filtering == TextureFiltering::smooth;
+            }
             parts.gpu.viewport_limit = photo_check_viewport_limit_ > 0
                                            ? static_cast<uint32_t>(photo_check_viewport_limit_)
                                            : 0U;

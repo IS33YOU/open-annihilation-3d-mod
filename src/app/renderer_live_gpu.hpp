@@ -61,6 +61,9 @@ struct Lights {
 /// pixels.
 inline constexpr uint32_t largest_edge = 4096;
 
+/// The most samples Context::ground_anisotropy may ask of a pixel.
+inline constexpr uint32_t largest_ground_anisotropy = 16;
+
 /// The most vertices render() draws in a frame.
 inline constexpr std::size_t largest_vertex_count = 3 * 1024 * 1024;
 
@@ -134,6 +137,18 @@ struct Context {
     /// Whether render() may draw strategic markers from their exact four corners.
     /// False retains the caller's ordinary triangle path.
     bool markers_allowed{true};
+    /// The most samples render() takes of the ground's art along the long
+    /// side of a pixel's footprint where the ground is seen slanted and
+    /// drawn smaller than its texels, from 1 to largest_ground_anisotropy:
+    /// 1 takes one, between the two levels nearest the footprint, as the
+    /// classic picture does; more keep ground seen at a low angle sharp.
+    uint32_t ground_anisotropy{1};
+    /// Whether render() smooths the ground's art, and the textures of the
+    /// units it draws from the models it keeps, where they are drawn larger
+    /// than their texels: each texel blends into its neighbours only over
+    /// the pixel at its edge, and stepped diagonals are cut straight. False
+    /// takes each pixel's nearest texel, as the classic picture does.
+    bool smoothed_texels{};
     /// Actual prefix instances and surface corners; cleared before every render
     /// attempt and published only after successful submission or readback.
     RootPrefixDrawCounts root_prefix_counts{};

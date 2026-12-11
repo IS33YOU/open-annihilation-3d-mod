@@ -62,9 +62,80 @@ vec4 terrain_level(vec2 origin, vec2 local, uint mip, float base_size) {
     return texture(atlas_linear, position / vec2(textureSize(atlas_linear, 0)));
 }
 
+// Texture filtering (renderer_live_gpu.hpp, Context::ground_anisotropy and
+// Context::smoothed_texels): appearance4.w is the most samples a ground
+// level takes along the long side of a slanted pixel's footprint, 1 for one
+// sample as the classic picture takes; appearance5.w is 1 where art drawn
+// larger than a pixel, the ground's and the textures of the units the card
+// keeps, has its texel edges and stepped diagonals smoothed, 0 for its
+// nearest texel.
+
+// Whether two of the art's texels are the same shade, near enough that a
+// stepped edge between them and a third is one edge: both clear or both
+// covered, within a small step of brightness and of each channel.
+bool alike(vec4 first, vec4 second) {
+    const vec3 apart = abs(first.rgb - second.rgb);
+    return abs(first.a - second.a) < 0.5 && dot(apart, vec3(0.299, 0.587, 0.114)) < 0.06 &&
+           max(apart.r, max(apart.g, apart.b)) < 0.16;
+}
+
+// The atlas's art at a point, in atlas texels, drawn larger than its texels:
+// each texel keeps its colour across its middle and blends into its
+// neighbours only over the last pixel at its edges, so the art stays crisp
+// at any size without stair-stepping; where two neighbours of the same
+// colour meet across a texel's corner and the texel does not continue their
+// line, the corner is cut along the diagonal, so that stepped slopes of the
+// art read as the straight edges they draw. Texels are taken from the cells
+// low to high alone, the art's own, a neighbour past them as the nearest of
+// them. span is the texels a pixel covers, at most 1. The colour is
+// premultiplied, as the atlas holds it.
+vec4 art_smoothed(vec2 point, vec2 low, vec2 high, vec2 atlas_size, float span) {
+    const vec2 cell = floor(point);
+    const vec2 within = point - cell - 0.5;
+    const vec2 toward = vec2(within.x < 0.0 ? -1.0 : 1.0, within.y < 0.0 ? -1.0 : 1.0);
+    // The texel, its neighbours across and down towards the point and the
+    // one between them, and its neighbours away from the point, taken in
+    // one loop to keep the stage within its size.
+    const vec2 offsets[6] = vec2[6](vec2(0.0), vec2(toward.x, 0.0), vec2(0.0, toward.y), toward,
+                                    vec2(-toward.x, 0.0), vec2(0.0, -toward.y));
+    vec4 texels[6];
+    for (int texel = 0; texel < 6; ++texel)
+        texels[texel] = textureLod(
+            atlas_nearest, (clamp(cell + offsets[texel], low, high) + 0.5) / atlas_size, 0.0
+        );
+    const vec4 centre = texels[0];
+    const vec4 across = texels[1];
+    const vec4 down = texels[2];
+    const vec4 corner = texels[3];
+    const vec4 behind_across = texels[4];
+    const vec4 behind_down = texels[5];
+    const float width = max(span, 0.001);
+    // Half of a neighbour at the texel's edge, none a pixel inside it.
+    const vec2 edge = clamp(0.5 - (0.5 - abs(within)) / width, vec2(0.0), vec2(0.5));
+    vec4 colour = mix(mix(centre, across, edge.x), mix(down, corner, edge.x), edge.y);
+    if (alike(across, down) && !alike(centre, across) && !alike(down, behind_across) &&
+        !alike(across, behind_down)) {
+        // How far past the diagonal through the middles of the texel's two
+        // near edges the point lies, smoothed over a pixel.
+        const float past = abs(within.x) + abs(within.y) - 0.5;
+        const float cut = clamp(past / width + 0.5, 0.0, 1.0);
+        colour = mix(colour, 0.5 * (across + down), cut);
+    }
+    return colour;
+}
+
+// A tile's most detailed level at a point of its art, smoothed
+// (art_smoothed) within the tile.
+vec4 terrain_smoothed(vec2 origin, vec2 art, float base_size, vec2 atlas_size, float span) {
+    const vec2 point = origin + clamp(art, vec2(0.0), vec2(base_size - 0.001));
+    return art_smoothed(point, origin, origin + vec2(base_size - 1.0), atlas_size, span);
+}
+
 // A tile's most detailed level by its nearest texel at a point of its art,
-// held within the tile.
-vec4 terrain_texel(vec2 origin, vec2 art, float base_size, vec2 atlas_size) {
+// held within the tile, or smoothed (terrain_smoothed) where the frame asks.
+vec4 terrain_texel(vec2 origin, vec2 art, float base_size, vec2 atlas_size, float span) {
+    if (camera.appearance5.w > 0.5)
+        return terrain_smoothed(origin, art, base_size, atlas_size, span);
     const vec2 position = origin + clamp(art, vec2(0.5), vec2(base_size - 0.5));
     return textureLod(atlas_nearest, position / atlas_size, 0.0);
 }
@@ -73,20 +144,59 @@ vec4 terrain_texel(vec2 origin, vec2 art, float base_size, vec2 atlas_size) {
 // pixel's triangle covers, each at its own point of the art, as a
 // supersampled picture takes it. art_x and art_y are how far the art moves
 // from one pixel to the next.
+// Without multisampling, which only smoothing (terrain_smoothed) asks of
+// it, the pixel's one sample is at its centre.
 vec4 terrain_texels(vec2 origin, vec2 art, vec2 art_x, vec2 art_y, float base_size,
-                    vec2 atlas_size) {
+                    vec2 atlas_size, bool multisampled) {
     vec4 sum = vec4(0.0);
     float covered = 0.0;
-    for (int sample_index = 0; sample_index < 4; ++sample_index) {
-        if ((gl_SampleMaskIn[0] & (1 << sample_index)) == 0)
+    const float span = max(length(art_x), length(art_y));
+    const int sample_count = multisampled ? 4 : 1;
+    for (int sample_index = 0; sample_index < sample_count; ++sample_index) {
+        if (multisampled && (gl_SampleMaskIn[0] & (1 << sample_index)) == 0)
             continue;
-        const vec2 offset = sample_positions[sample_index] - 0.5;
+        const vec2 offset = multisampled ? sample_positions[sample_index] - 0.5 : vec2(0.0);
         sum += terrain_texel(origin, art + art_x * offset.x + art_y * offset.y, base_size,
-                             atlas_size);
+                             atlas_size, span);
         covered += 1.0;
     }
     return covered > 0.0 ? sum / covered : vec4(0.0);
 }
+
+// A tile's art drawn smaller than its texels, between its two levels nearest
+// the pixel's footprint, as the classic picture takes it. Where the frame
+// allows more than one sample and the footprint is slanted, longer one way
+// across the art than the other, the level is chosen for its short side and
+// that many samples are taken along its long side, up to the frame's most,
+// so that ground seen at a low angle keeps its detail rather than blurring.
+// step_x and step_y are how far the art moves from one pixel to the next,
+// in texels of the tile's most detailed level.
+vec4 terrain_minified(vec2 origin, vec2 art, vec2 step_x, vec2 step_y, float base_size,
+                      uint top_level) {
+    const float along_x = length(step_x);
+    const float along_y = length(step_y);
+    const float longest = max(along_x, along_y);
+    const float shortest = max(min(along_x, along_y), 0.0001);
+    const float samples = clamp(ceil(longest / shortest), 1.0, max(camera.appearance4.w, 1.0));
+    const float lod = clamp(log2(max(longest / samples, 1.0)), 0.0, float(top_level));
+    const uint lower = uint(floor(lod));
+    const uint upper = min(lower + 1u, top_level);
+    const vec2 axis = along_x >= along_y ? step_x : step_y;
+    vec4 sum = vec4(0.0);
+    for (int sample_index = 0; sample_index < 16; ++sample_index) {
+        if (float(sample_index) >= samples)
+            break;
+        const vec2 at = art + axis * ((float(sample_index) + 0.5) / samples - 0.5);
+        sum += mix(terrain_level(origin, at, lower, base_size),
+                   terrain_level(origin, at, upper, base_size), fract(lod));
+    }
+    return sum / samples;
+}
+
+// The atlas texels a pixel covers, at most, where it draws a unit's
+// texture: main() sets it before taking any, for Texture filtering's
+// smoothing.
+float texel_span = 1.0;
 
 // A sprite's, model's, effect's or map feature's colour at a place in the
 // atlas, and at its grey image's place for a feature, straight rather than
@@ -124,6 +234,19 @@ vec4 atlas_colour(vec2 uv, vec2 grey_uv) {
     } else {
         colour = textureLod(atlas_nearest, uv, 0.0);
     }
+    return colour;
+}
+
+// A unit's texture the card keeps at a place in the atlas, drawn larger than
+// its texels: smoothed (art_smoothed) within the texture, whose first and
+// last texels' places its vertex stage gives (live_model_vertex.glsl), and
+// straight rather than premultiplied, with its coverage in alpha.
+vec4 unit_smoothed(vec2 uv) {
+    const vec2 atlas_size = vec2(textureSize(atlas_nearest, 0));
+    vec4 colour = art_smoothed(uv * atlas_size, floor(in_terrain.xy * atlas_size),
+                               floor(in_terrain_fog * atlas_size), atlas_size, texel_span);
+    if (colour.a > 0.0)
+        colour.rgb /= colour.a;
     return colour;
 }
 
@@ -172,6 +295,13 @@ void main() {
     const vec2 uv_y = dFdy(in_uv);
     const vec2 grey_x = dFdx(in_terrain.xy);
     const vec2 grey_y = dFdy(in_terrain.xy);
+    texel_span = max(length(uv_x * atlas_size), length(uv_y * atlas_size));
+    // A unit the card keeps, its texture drawn larger than its texels, which
+    // Texture filtering smooths: its vertex stage gives its texture's first
+    // and last texels' places in place of the ground's.
+    const bool unit_smoothing = camera.appearance5.w > 0.5 && in_terrain.z == 0.0 &&
+                                in_terrain_fog.x > in_terrain.x &&
+                                in_terrain_fog.y > in_terrain.y && texel_span < 1.0;
     if (in_terrain.z == -4.0) {
         colour = vec4(0.66, 0.85, 0.92, 1.0);
     } else if (in_terrain.z == -2.0) {
@@ -213,36 +343,42 @@ void main() {
         // picture's are.
         const vec2 art_x = uv_x * atlas_size;
         const vec2 art_y = uv_y * atlas_size;
-        if (footprint <= 1.0 && multisampled) {
-            colour = terrain_texels(in_terrain.xy, art, art_x, art_y, base_size, atlas_size);
-        } else if (footprint <= 1.0) {
-            const vec2 position = in_terrain.xy + clamp(art, vec2(0.5), vec2(base_size - 0.5));
-            colour = texture(atlas_nearest, position / atlas_size);
-        } else {
-            colour = mix(
-                terrain_level(in_terrain.xy, art, lower, base_size),
-                terrain_level(in_terrain.xy, art, upper, base_size),
-                fract(lod)
-            );
-        }
-        if (in_terrain_fog.y > 0.0) {
-            const vec2 grey_origin = in_terrain.xy + vec2(base_size, 0.0);
-            vec4 grey;
-            if (footprint <= 1.0 && multisampled) {
-                grey = terrain_texels(grey_origin, art, art_x, art_y, base_size, atlas_size);
+        // Texture filtering's samples along a slanted footprint, and its
+        // smoothing of art larger than a pixel; neither leaves the classic
+        // picture's arithmetic.
+        const bool slanted = camera.appearance4.w > 1.0;
+        const bool smoothed = camera.appearance5.w > 0.5;
+        const vec2 step_x = dFdx(local) * camera.viewport.z;
+        const vec2 step_y = dFdy(local) * camera.viewport.z;
+        // The tile's colours, then its greyed ones beside them where the
+        // ground is out of sight, each taken alike from its own place: one
+        // body of code for both, which keeps the stage within its size.
+        vec4 variants[2];
+        const int variant_count = in_terrain_fog.y > 0.0 ? 2 : 1;
+        for (int variant = 0; variant < variant_count; ++variant) {
+            const vec2 origin = in_terrain.xy + vec2(variant == 0 ? 0.0 : base_size, 0.0);
+            vec4 taken;
+            if (footprint <= 1.0 && (multisampled || smoothed)) {
+                taken = terrain_texels(origin, art, art_x, art_y, base_size, atlas_size,
+                                       multisampled);
             } else if (footprint <= 1.0) {
-                const vec2 position = grey_origin + clamp(art, vec2(0.5), vec2(base_size - 0.5));
-                grey = texture(atlas_nearest, position / atlas_size);
+                const vec2 position = origin + clamp(art, vec2(0.5), vec2(base_size - 0.5));
+                taken = texture(atlas_nearest, position / atlas_size);
+            } else if (slanted) {
+                taken = terrain_minified(origin, art, step_x, step_y, base_size, top_level);
             } else {
-                grey = mix(
-                    terrain_level(grey_origin, art, lower, base_size),
-                    terrain_level(grey_origin, art, upper, base_size),
+                taken = mix(
+                    terrain_level(origin, art, lower, base_size),
+                    terrain_level(origin, art, upper, base_size),
                     fract(lod)
                 );
             }
-            colour = mix(colour, grey, in_terrain_fog.y);
+            variants[variant] = taken;
         }
-    } else if (multisampled) {
+        colour = variants[0];
+        if (variant_count == 2)
+            colour = mix(colour, variants[1], in_terrain_fog.y);
+    } else if (multisampled || unit_smoothing) {
         // Each sample the triangle covers takes the atlas at its own place,
         // as a supersampled picture's would: a keyed edge across the pixel
         // is smoothed as a triangle's is, the pixel's texels are averaged,
@@ -250,14 +386,18 @@ void main() {
         // the material leaves clear take nothing.
         vec4 sum = vec4(0.0);
         coverage = 0;
-        for (int sample_index = 0; sample_index < 4; ++sample_index) {
-            if ((gl_SampleMaskIn[0] & (1 << sample_index)) == 0)
+        // A unit's smoothed texture without multisampling takes its one
+        // sample at the pixel's centre.
+        const int sample_count = multisampled ? 4 : 1;
+        for (int sample_index = 0; sample_index < sample_count; ++sample_index) {
+            if (multisampled && (gl_SampleMaskIn[0] & (1 << sample_index)) == 0)
                 continue;
-            const vec2 offset = sample_positions[sample_index] - 0.5;
-            const vec4 taken = atlas_colour(
-                in_uv + uv_x * offset.x + uv_y * offset.y,
-                in_terrain.xy + grey_x * offset.x + grey_y * offset.y
-            );
+            const vec2 offset = multisampled ? sample_positions[sample_index] - 0.5 : vec2(0.0);
+            const vec2 uv = in_uv + uv_x * offset.x + uv_y * offset.y;
+            const vec4 taken =
+                unit_smoothing
+                    ? unit_smoothed(uv)
+                    : atlas_colour(uv, in_terrain.xy + grey_x * offset.x + grey_y * offset.y);
             if (taken.a > 0.0) {
                 coverage |= 1 << sample_index;
                 sum += vec4(taken.rgb * taken.a, taken.a);
@@ -266,6 +406,8 @@ void main() {
         if (coverage == 0)
             discard;
         colour = vec4(sum.rgb / sum.a, sum.a / float(bitCount(coverage)));
+        if (!multisampled)
+            coverage = -1;
     } else {
         colour = atlas_colour(in_uv, in_terrain.xy);
     }

@@ -3322,6 +3322,10 @@ Result render(
     camera[13] = placed_height;
     camera[14] = float(supersample);
     camera[15] = float(samples);
+    // Texture filtering, in the last places of the water's coefficients
+    // (appearance4.w and appearance5.w), which the water leaves at 0.
+    camera[51] = float(std::clamp(context.ground_anisotropy, 1U, largest_ground_anisotropy));
+    camera[55] = context.smoothed_texels ? 1.0F : 0.0F;
     if (water) {
         camera[16] = std::clamp(water->ripples, 0.0F, 2.0F);
         camera[17] = std::clamp(water->coastal_waves, 0.0F, 2.0F);

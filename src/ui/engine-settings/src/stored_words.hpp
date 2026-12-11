@@ -35,6 +35,12 @@ inline constexpr std::array<ChoiceWord<UpdateChannel>, 2> update_channel_words{{
     {UpdateChannel::stable, "stable"},
     {UpdateChannel::testing, "testing"},
 }};
+/// Texture filtering's words, in texture_filtering_choices' order.
+inline constexpr std::array<ChoiceWord<TextureFiltering>, 3> texture_filtering_words{{
+    {TextureFiltering::classic, "classic"},
+    {TextureFiltering::sharp, "sharp"},
+    {TextureFiltering::smooth, "smooth"},
+}};
 /// Fog of War's words, in fog_of_war_choices' order.
 inline constexpr std::array<ChoiceWord<FogOfWar>, 2> fog_of_war_words{{
     {FogOfWar::classic, "classic"},
